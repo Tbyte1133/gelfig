@@ -46,7 +46,7 @@ npm test
 | Size error | 0.9% mean, 1.8% 95th percentile |
 | Two-fold dilution series, linear signal | each step within 12% of the expected ratio |
 
-Synthetic gels are a correctness check, not proof of accuracy on real ones. **Next step:** compare against Image Lab and ImageJ densitometry on a set of real Coomassie gels and western blots, and publish that comparison here.
+Synthetic gels are a correctness check, not proof of accuracy on real ones.
 
 ## Limits worth knowing
 
