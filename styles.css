@@ -124,6 +124,20 @@ tr.hit td { background: #FDF1F4; }
 td .ex { color: var(--ponceau); font-size: 12px; margin-left: 4px; }
 tbody tr:hover td { background: var(--acrylamide); cursor: pointer; }
 .empty-row td { color: var(--slate-2); text-align: center; padding: 22px; }
+.table-tools { display: flex; align-items: center; gap: 16px; }
+.link-btn { background: none; border: 0; padding: 0; color: var(--coomassie); font-weight: 600; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.link-btn[hidden] { display: none; }
+td.act { text-align: right; padding: 4px 10px; }
+.band-btn { font-size: 12.5px; padding: 3px 10px; border: 1px solid var(--line); border-radius: var(--radius-s); background: var(--surface); color: var(--slate-2); cursor: pointer; }
+.band-btn:hover { border-color: var(--ponceau); color: var(--ponceau); }
+.band-btn.restore:hover { border-color: var(--coomassie); color: var(--coomassie); }
+.band-btn:focus-visible, .link-btn:focus-visible { outline: 2px solid var(--coomassie); outline-offset: 2px; }
+tr.removed td { color: #8A94A6; }
+tr.removed td:not(.act) { text-decoration: line-through; text-decoration-color: rgba(138,148,166,0.6); }
+.trace .band-label { cursor: pointer; }
+.trace .band-label:hover { fill: var(--ponceau); }
+.trace .band-label.gone:hover { fill: var(--coomassie); }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .figure-frame { background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-m); padding: 28px; display: grid; place-items: center; overflow: auto; }
 .figure-frame svg { max-width: 100%; height: auto; }

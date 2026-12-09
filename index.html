@@ -79,6 +79,7 @@
       <label class="field">Band sensitivity <output id="sens-out">50</output>
         <input type="range" id="sensitivity" min="0" max="100" step="1" value="50">
       </label>
+      <p class="hint">Misread band? Click <b>Remove</b> on its row in the band table, or click its label in the trace.</p>
       <label class="field">Size estimate
         <select id="method">
           <option value="point-to-point">Between neighbouring markers</option>
@@ -138,11 +139,14 @@
       </div>
       <div class="table-head">
         <h3 id="table-title">Bands</h3>
-        <label class="check"><input type="checkbox" id="all-lanes"> All lanes</label>
+        <div class="table-tools">
+          <button type="button" class="link-btn" id="restore-all" hidden>Restore removed</button>
+          <label class="check"><input type="checkbox" id="all-lanes"> All lanes</label>
+        </div>
       </div>
       <div class="table-wrap">
         <table id="bands">
-          <thead><tr><th>Lane</th><th>Band</th><th class="num">Size (kDa)</th><th class="num">R<sub>f</sub></th><th class="num">Volume</th><th class="num">% of lane</th></tr></thead>
+          <thead><tr><th>Lane</th><th>Band</th><th class="num">Size (kDa)</th><th class="num">R<sub>f</sub></th><th class="num">Volume</th><th class="num">% of lane</th><th><span class="sr-only">Remove or restore</span></th></tr></thead>
           <tbody></tbody>
         </table>
       </div>

@@ -40,6 +40,34 @@
     return e;
   }
   function laneName(i) { return st.labels[i] || `Lane ${i + 1}`; }
+
+  // ---------- removing misread bands ----------
+  // A removal is stored as the band's row on the lane itself, so it follows the
+  // lane when lanes are moved, added or deleted, and survives a change of band
+  // sensitivity or ladder. Removed bands count towards neither % of lane nor the
+  // ladder fit.
+  function removeBand(laneIndex, b) {
+    const lane = st.lanes[laneIndex];
+    lane.removed = (lane.removed || []).concat(b.y);
+    analyse(); renderAll();
+    toast(`Removed a band from lane ${laneIndex + 1}. Restore it from the band table.`);
+  }
+  function restoreBand(laneIndex, b) {
+    const lane = st.lanes[laneIndex];
+    lane.removed = (lane.removed || []).filter(r => !A.isRemoved(b, [r]));
+    analyse(); renderAll();
+    toast(`Restored the band in lane ${laneIndex + 1}.`);
+  }
+  function restoreAll() {
+    const n = st.lanes.reduce((s, l) => s + (l.removed ? l.removed.length : 0), 0);
+    if (!n) return toast('No bands have been removed.');
+    for (const l of st.lanes) l.removed = [];
+    analyse(); renderAll();
+    toast(`Restored ${n} removed band${n === 1 ? '' : 's'}.`);
+  }
+  function removedCount() {
+    return st.result ? st.result.lanes.reduce((s, L) => s + L.removed.length, 0) : 0;
+  }
   function ladderSizes() {
     if (st.preset === 'custom') {
       const v = st.custom.split(/[,\s;]+/).map(Number).filter(x => x > 0);
@@ -109,6 +137,11 @@
     if (!st.signal) return;
     const count = parseInt($('lane-count').value, 10);
     const res = A.detectLanes(st.signal, st.W, st.H, count > 0 ? { count } : {});
+    // a lane found again in about the same place keeps the bands removed from it
+    for (const l of res.lanes) {
+      const old = st.lanes.find(o => o.removed && o.removed.length && Math.abs(o.x - l.x) < l.width / 2);
+      if (old) l.removed = old.removed.slice();
+    }
     st.lanes = res.lanes;
     if (!st.lanes.length) toast('No lanes found. Set the lane count, or double-click the gel to add lanes.');
     syncLaneLabels();
@@ -297,6 +330,17 @@
           ctx.moveTo(x0 + w, y); ctx.lineTo(x0 + w - Math.min(7, w / 4), y);
           ctx.stroke();
         }
+        ctx.strokeStyle = 'rgba(74,85,104,0.55)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([2, 2]);
+        for (const b of res.lanes[i].removed) {
+          const y = b.y * k;
+          ctx.beginPath();
+          ctx.moveTo(x0, y); ctx.lineTo(x0 + Math.min(7, w / 4), y);
+          ctx.moveTo(x0 + w, y); ctx.lineTo(x0 + w - Math.min(7, w / 4), y);
+          ctx.stroke();
+        }
+        ctx.setLineDash([]);
       }
     });
     // ladder sizes beside the ladder lane
@@ -348,15 +392,25 @@
 
     const cmp = comparison();
     const hit = cmp && cmp.rows[st.selected] && cmp.rows[st.selected].band;
+    const all = L.bands.map(b => ({ b, gone: false })).concat(L.removed.map(b => ({ b, gone: true })))
+      .sort((p, q) => p.b.y - q.b.y);
     let lastY = -Infinity;
-    for (const b of L.bands) {
+    for (const { b, gone } of all) {
       const y = Y(b.y);
       const isHit = b === hit;
-      svg.appendChild(el('line', { x1: X(b.peak) + 3, y1: y, x2: 176, y2: y, stroke: isHit ? '#D2456A' : '#B5BFCC', 'stroke-dasharray': '2 3' }));
+      svg.appendChild(el('line', { x1: X(b.peak) + 3, y1: y, x2: 176, y2: y, stroke: isHit ? '#D2456A' : '#B5BFCC', 'stroke-dasharray': '2 3', opacity: gone ? 0.5 : 1 }));
       if (y - lastY < 13) continue;
       lastY = y;
       const label = b.kDa != null ? `${b.kDa >= 10 ? b.kDa.toFixed(0) : b.kDa.toFixed(1)} kDa${b.extrapolated ? '*' : ''}` : `${(b.rf).toFixed(2)} Rf`;
-      svg.appendChild(el('text', { x: 180, y: y + 4, 'font-size': 12, fill: isHit ? '#D2456A' : '#1C2433', 'font-weight': isHit ? 700 : 400 }, label));
+      const t = el('text', {
+        x: 180, y: y + 4, 'font-size': 12, class: gone ? 'band-label gone' : 'band-label',
+        fill: gone ? '#8A94A6' : isHit ? '#D2456A' : '#1C2433', 'font-weight': isHit ? 700 : 400,
+        'text-decoration': gone ? 'line-through' : 'none',
+      }, label);
+      t.appendChild(el('title', {}, gone ? 'Removed. Click to restore this band.' : 'Click to remove this band if it is misread.'));
+      const lane = st.selected;
+      t.addEventListener('click', () => (gone ? restoreBand(lane, b) : removeBand(lane, b)));
+      svg.appendChild(t);
     }
     svg.appendChild(el('text', { x: x0, y: Ht - 4, 'font-size': 11, fill: '#4A5568' }, `Lane ${st.selected + 1}: ${laneName(st.selected)}`));
     fig.appendChild(svg);
@@ -371,27 +425,42 @@
     tb.innerHTML = '';
     const r = st.result;
     $('table-title').textContent = st.allLanes ? 'Bands in all lanes' : `Bands in lane ${st.selected + 1}${st.labels[st.selected] ? ': ' + st.labels[st.selected] : ''}`;
+    const nRemoved = removedCount();
+    $('restore-all').hidden = !nRemoved;
+    $('restore-all').textContent = `Restore ${nRemoved} removed`;
     if (!r) {
-      tb.innerHTML = '<tr class="empty-row"><td colspan="6">Open a gel image to see its bands here.</td></tr>';
+      tb.innerHTML = '<tr class="empty-row"><td colspan="7">Open a gel image to see its bands here.</td></tr>';
       return;
     }
     const cmp = comparison();
     const lanes = st.allLanes ? r.lanes : [r.lanes[st.selected]].filter(Boolean);
     let rows = 0;
     for (const L of lanes) {
-      L.bands.forEach((b, j) => {
+      const all = L.bands.map(b => ({ b, gone: false })).concat(L.removed.map(b => ({ b, gone: true })))
+        .sort((p, q) => p.b.y - q.b.y);
+      let n = 0;
+      for (const { b, gone } of all) {
         rows++;
+        if (!gone) n++;
         const tr = document.createElement('tr');
-        if (cmp && cmp.rows[L.index] && cmp.rows[L.index].band === b) tr.className = 'hit';
+        if (gone) tr.className = 'removed';
+        else if (cmp && cmp.rows[L.index] && cmp.rows[L.index].band === b) tr.className = 'hit';
         const size = b.kDa == null ? '–' : (b.kDa >= 10 ? b.kDa.toFixed(1) : b.kDa.toFixed(2));
-        tr.innerHTML = `<td>${L.index + 1}: ${escapeHtml(laneName(L.index))}</td><td>${j + 1}</td>` +
-          `<td class="num">${size}${b.extrapolated ? '<span class="ex" title="Outside the ladder range: extrapolated">outside ladder</span>' : ''}</td>` +
-          `<td class="num">${b.rf.toFixed(3)}</td><td class="num">${fmtVol(b.volume)}</td><td class="num">${b.percent.toFixed(1)}</td>`;
+        tr.innerHTML = `<td>${L.index + 1}: ${escapeHtml(laneName(L.index))}</td><td>${gone ? 'removed' : n}</td>` +
+          `<td class="num">${size}${b.extrapolated && !gone ? '<span class="ex" title="Outside the ladder range: extrapolated">outside ladder</span>' : ''}</td>` +
+          `<td class="num">${b.rf.toFixed(3)}</td><td class="num">${fmtVol(b.volume)}</td><td class="num">${gone ? '–' : b.percent.toFixed(1)}</td><td class="act"></td>`;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = gone ? 'band-btn restore' : 'band-btn';
+        btn.textContent = gone ? 'Restore' : 'Remove';
+        btn.setAttribute('aria-label', `${gone ? 'Restore' : 'Remove'} the band at ${size} kDa in lane ${L.index + 1}`);
+        btn.addEventListener('click', e => { e.stopPropagation(); gone ? restoreBand(L.index, b) : removeBand(L.index, b); });
+        tr.lastChild.appendChild(btn);
         tr.addEventListener('click', () => { st.selected = L.index; renderStage(); renderTrace(); if (!st.allLanes) renderTable(); markSelectedLabel(); });
         tb.appendChild(tr);
-      });
+      }
     }
-    if (!rows) tb.innerHTML = '<tr class="empty-row"><td colspan="6">No bands found here. Raise the band sensitivity or check the lane position.</td></tr>';
+    if (!rows) tb.innerHTML = '<tr class="empty-row"><td colspan="7">No bands found here. Raise the band sensitivity or check the lane position.</td></tr>';
   }
 
   function escapeHtml(s) {
@@ -509,14 +578,19 @@
     if (!r) return toast('Open a gel image first.');
     const cmp = comparison();
     const q = s => `"${String(s).replace(/"/g, '""')}"`;
-    const lines = [['lane', 'label', 'band', 'y_px', 'rf', 'size_kDa', 'outside_ladder', 'volume', 'percent_of_lane', 'target_match', 'relative_to_reference'].join(',')];
+    const lines = [['lane', 'label', 'band', 'y_px', 'rf', 'size_kDa', 'outside_ladder', 'volume', 'percent_of_lane', 'target_match', 'relative_to_reference', 'status'].join(',')];
     for (const L of r.lanes) {
       L.bands.forEach((b, j) => {
         const hit = cmp && cmp.rows[L.index] && cmp.rows[L.index].band === b;
         lines.push([L.index + 1, q(laneName(L.index)), j + 1, b.y.toFixed(2), b.rf.toFixed(4),
           b.kDa == null ? '' : b.kDa.toFixed(2), b.extrapolated ? 'yes' : '', b.volume.toFixed(3), b.percent.toFixed(2),
-          hit ? 'yes' : '', hit && cmp.rows[L.index].relative != null ? cmp.rows[L.index].relative.toFixed(4) : ''].join(','));
+          hit ? 'yes' : '', hit && cmp.rows[L.index].relative != null ? cmp.rows[L.index].relative.toFixed(4) : '', 'kept'].join(','));
       });
+      // removed bands stay in the export as a record of what was taken out
+      for (const b of L.removed) {
+        lines.push([L.index + 1, q(laneName(L.index)), '', b.y.toFixed(2), b.rf.toFixed(4),
+          b.kDa == null ? '' : b.kDa.toFixed(2), b.extrapolated ? 'yes' : '', b.volume.toFixed(3), '', '', '', 'removed by user'].join(','));
+      }
     }
     download(new Blob([lines.join('\n') + '\n'], { type: 'text/csv' }), 'gelfig-bands.csv');
     toast('Downloaded gelfig-bands.csv');
@@ -573,6 +647,7 @@
       if (r && r.w > 20 && r.h > 20) {
         st.crop = r;
         st.cropMode = false;
+        for (const l of st.lanes) l.removed = []; // rows move with the crop, so removals no longer line up
         $('crop').setAttribute('aria-pressed', 'false');
         buildWork(); detect(); analyse(); renderAll();
         toast('Cropped. Lanes found again.');
@@ -651,6 +726,7 @@
     if (!st.source) return;
     st.crop = null; st.cropMode = false;
     $('crop').setAttribute('aria-pressed', 'false');
+    for (const l of st.lanes) l.removed = [];
     buildWork(); detect(); analyse(); renderAll();
   });
 
@@ -695,6 +771,7 @@
   $('export-png').addEventListener('click', exportPNG);
   $('export-csv').addEventListener('click', exportCSV);
   $('all-lanes').addEventListener('change', e => { st.allLanes = e.target.checked; renderTable(); });
+  $('restore-all').addEventListener('click', restoreAll);
 
   // view switch
   document.querySelectorAll('.view-switch button').forEach(b => b.addEventListener('click', () => {

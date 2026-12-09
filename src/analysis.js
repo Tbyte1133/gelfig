@@ -385,7 +385,7 @@
     const S = sizes.slice().sort((a, b) => b - a);
     if (bands.length < 2) return { ok: false, warnings: ['Found fewer than 2 ladder bands. Raise sensitivity or check the ladder lane.'] };
     if (bands.length > S.length) {
-      warnings.push(`Found ${bands.length} bands in the ladder lane but the ladder has ${S.length}. Used the ${S.length} strongest.`);
+      warnings.push(`Found ${bands.length} bands in the ladder lane but the ladder has ${S.length}. Used the ${S.length} strongest. Remove the extra bands in the band table to choose them yourself.`);
       bands = bands.slice().sort((a, b) => b.prominence - a.prominence).slice(0, S.length);
     }
     bands.sort((a, b) => a.y - b.y);
@@ -440,14 +440,32 @@
   // ---------- full pipeline ----------
 
   /**
+   * True when a band sits on one of the rows the user removed. A band matches a
+   * removed row when the row falls inside the band, or within 3 px of its centre,
+   * so a removal survives small shifts from a sensitivity or lane-width change.
+   */
+  function isRemoved(band, removedRows) {
+    if (!removedRows || !removedRows.length) return false;
+    for (const r of removedRows) {
+      if (Math.abs(r - band.y) <= 3 || (r >= band.top && r <= band.bottom)) return true;
+    }
+    return false;
+  }
+
+  /**
    * Analyse every lane. Returns per-lane bands with MW and % of lane.
    * opts: { lanes, ladderIndex, ladderSizes, sensitivity, method }
+   * A lane may carry `removed: [row, ...]`: bands on those rows are taken out of
+   * the lane (returned in `removed` instead of `bands`), so they count towards
+   * neither the ladder fit nor % of lane.
    */
   function analyse(signal, width, height, opts) {
     const lanes = opts.lanes.map((lane, i) => {
       const profile = laneProfile(signal, width, height, lane);
       const det = detectBands(profile, lane.width, { sensitivity: opts.sensitivity });
-      return { index: i, lane, profile, baseline: det.baseline, bands: det.bands };
+      const bands = [], removed = [];
+      for (const b of det.bands) (isRemoved(b, lane.removed) ? removed : bands).push(b);
+      return { index: i, lane, profile, baseline: det.baseline, bands, removed };
     });
     let cal = null;
     if (opts.ladderIndex != null && opts.ladderIndex >= 0 && lanes[opts.ladderIndex] && opts.ladderSizes) {
@@ -455,8 +473,8 @@
     }
     for (const L of lanes) {
       const total = L.bands.reduce((s, b) => s + b.volume, 0) || 1;
-      for (const b of L.bands) {
-        b.percent = (100 * b.volume) / total;
+      for (const b of L.bands.concat(L.removed)) {
+        b.percent = L.bands.includes(b) ? (100 * b.volume) / total : null;
         b.rf = b.y / height;
         const mw = estimateMW(b.y, cal, opts.method);
         b.kDa = mw ? mw.kDa : null;
@@ -490,7 +508,7 @@
   const api = {
     toGray, detectPolarity, toSignal, smooth, estimateBaseline, findPeaks,
     columnProfile, estimatePitch, detectLanes, laneProfile, detectBands, LADDERS, linearFit,
-    calibrate, estimateMW, rowForMW, analyse, compareAtSize, median,
+    calibrate, estimateMW, rowForMW, analyse, compareAtSize, median, isRemoved,
   };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   else root.GelAnalysis = api;

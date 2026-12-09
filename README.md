@@ -29,7 +29,12 @@ I built GelFig because every gel I ran needed the same three jobs (size the band
 5. Name the lanes in the list under **Lanes**. These names go on the figure.
 6. Under **Ladder**, choose the **Ladder lane** and the **Marker**. The status box should report every marker matched and a fit R² close to 1. If it doesn't, see *Troubleshooting*.
 7. Adjust **Band sensitivity** until the trace beside the gel marks every real band and no noise.
-8. Read the sizes in the band table. Click a lane to see its bands, or tick **All lanes**. Sizes marked *outside ladder* are extrapolated, so treat them as estimates.
+8. Remove any band that is still misread (noise, a smudge, an air bubble, or an extra band in the ladder lane). Click **Remove** on its row in the band table, or click its label in the trace. A removed band:
+   - is struck through and can be brought back with **Restore** (or **Restore removed** for all of them);
+   - no longer counts towards % of lane, and a removed ladder band is left out of the ladder fit;
+   - stays removed when you change sensitivity, lane width or the marker, but is cleared if you crop the gel;
+   - is still listed in the CSV with the status *removed by user*, so your notebook shows what you took out.
+9. Read the sizes in the band table. Click a lane to see its bands, or tick **All lanes**. Sizes marked *outside ladder* are extrapolated, so treat them as estimates.
 
 ## Procedure 2: Compare one protein across lanes
 
@@ -38,7 +43,7 @@ I built GelFig because every gel I ran needed the same three jobs (size the band
 3. Under **Bars relative to**, choose the reference lane, such as your control.
 4. Check the dilution series first. Each halving of load should roughly halve the volume. If the top of the series flattens out, those bands are saturated: re-image with a shorter exposure rather than quantify them [3, 6].
 5. Normalise to a loading control or total protein before you compare conditions [3, 4]. GelFig gives you raw background-subtracted volumes. Normalise in the CSV.
-6. Click **Download CSV**. It lists every band with lane, size, Rf, volume, percentage of lane, and the value relative to the reference lane for the matched protein.
+6. Click **Download CSV**. It lists every band with lane, size, Rf, volume, percentage of lane, and the value relative to the reference lane for the matched protein. The *status* column marks bands you removed.
 
 ## Procedure 3: Make the figure
 
@@ -66,7 +71,8 @@ I built GelFig because every gel I ran needed the same three jobs (size the band
 |---|---|
 | Lanes are found in the gaps | Set **Bands are** by hand. The automatic setting guessed the background wrong |
 | Only one or two lanes are found | Common when lanes hold just one or two thin bands. Type the lane count in **Count**, or place the lanes by hand: double-click to add, drag to move |
-| Noise in an empty lane is marked as bands | Lower **Band sensitivity**, and ignore marks the trace doesn't show as clear peaks |
+| Noise in an empty lane is marked as bands | Lower **Band sensitivity**, or **Remove** the false bands in the band table |
+| The ladder lane shows more bands than the marker has | **Remove** the extra bands (dye front, contaminant, doublet) so you choose which bands are markers. Otherwise GelFig uses the strongest ones |
 | Fewer markers matched than loaded | Raise **Band sensitivity**, or crop out the dye front. GelFig still aligns the markers it finds by best fit |
 | Two close bands counted as one | Crop tighter and raise sensitivity. Bands closer than about 1% of the gel height can't be separated |
 | Prestained marker sizes look off | Prestained markers run at *apparent* sizes that shift with gel chemistry. Use your lot's chart for your buffer system, and type the sizes in |
