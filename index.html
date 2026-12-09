@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GelFig: gel image to measured figure</title>
+<meta name="description" content="Detect lanes and bands on a protein gel, size them against a ladder, quantify them, and export a labelled figure. Runs entirely in your browser.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible+Next:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<header class="bar">
+  <div class="brand">
+    <svg class="mark" viewBox="0 0 30 30" aria-hidden="true"><rect x="0.5" y="0.5" width="29" height="29" rx="5" fill="#EEF2F6" stroke="#D3DAE3"/><g fill="#2B3A9E"><rect x="5" y="7" width="5" height="2.2" rx="1" opacity=".6"/><rect x="5" y="13" width="5" height="2.2" rx="1" opacity=".6"/><rect x="5" y="19" width="5" height="2.2" rx="1" opacity=".6"/><rect x="12.5" y="11" width="5" height="3" rx="1"/><rect x="20" y="11" width="5" height="3" rx="1" opacity=".45"/><rect x="20" y="17" width="5" height="2.2" rx="1"/></g></svg>
+    <div>
+      <h1>GelFig</h1>
+      <p>Gel image in, sized and quantified figure out. Nothing leaves your browser.</p>
+    </div>
+  </div>
+  <div class="view-switch" role="tablist" aria-label="View">
+    <button role="tab" id="tab-analysis" aria-selected="true" data-view="analysis">Analysis</button>
+    <button role="tab" id="tab-figure" aria-selected="false" data-view="figure">Figure</button>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="steps" aria-label="Steps">
+    <section class="step" id="step-image">
+      <h2><span class="n">1</span>Image</h2>
+      <div class="row">
+        <label class="btn primary file">Open image<input type="file" id="file" accept="image/*"></label>
+        <button class="btn" id="example">Try example gel</button>
+      </div>
+      <p class="hint">You can also drop or paste an image. TIFFs need converting to PNG first.</p>
+      <label class="field">Bands are
+        <select id="polarity">
+          <option value="auto">Detect automatically</option>
+          <option value="dark-bands">Dark on light (Coomassie, silver)</option>
+          <option value="light-bands">Light on dark (fluorescence)</option>
+        </select>
+      </label>
+      <label class="field">Straighten <output id="rotate-out">0.0°</output>
+        <input type="range" id="rotate" min="-8" max="8" step="0.1" value="0">
+      </label>
+      <div class="row">
+        <button class="btn" id="crop" aria-pressed="false">Crop</button>
+        <button class="btn quiet" id="crop-reset">Reset crop</button>
+      </div>
+    </section>
+
+    <section class="step" id="step-lanes">
+      <h2><span class="n">2</span>Lanes</h2>
+      <div class="row">
+        <label class="field inline">Count
+          <input type="number" id="lane-count" min="1" max="40" placeholder="auto">
+        </label>
+        <button class="btn" id="detect">Find lanes</button>
+      </div>
+      <label class="field">Lane width <output id="lane-width-out">–</output>
+        <input type="range" id="lane-width" min="4" max="200" step="1" value="40">
+      </label>
+      <p class="hint">Drag a lane to move it. Double-click to add one. Select a lane and press Delete to remove it.</p>
+      <ol class="lane-labels" id="lane-labels"></ol>
+    </section>
+
+    <section class="step" id="step-ladder">
+      <h2><span class="n">3</span>Ladder</h2>
+      <label class="field">Ladder lane
+        <select id="ladder-lane"></select>
+      </label>
+      <label class="field">Marker
+        <select id="ladder-preset"></select>
+      </label>
+      <label class="field" id="custom-wrap" hidden>Sizes in kDa, largest first
+        <input type="text" id="ladder-custom" placeholder="250, 150, 100, 75, 50, 37, 25">
+      </label>
+      <label class="field">Band sensitivity <output id="sens-out">50</output>
+        <input type="range" id="sensitivity" min="0" max="100" step="1" value="50">
+      </label>
+      <label class="field">Size estimate
+        <select id="method">
+          <option value="point-to-point">Between neighbouring markers</option>
+          <option value="log-linear">Single log-linear fit</option>
+        </select>
+      </label>
+      <div class="status" id="cal-status" aria-live="polite"></div>
+      <p class="hint">Prestained markers run at apparent sizes that shift with gel chemistry. Check your lot's chart for the buffer you used.</p>
+    </section>
+
+    <section class="step" id="step-figure">
+      <h2><span class="n">4</span>Measure and export</h2>
+      <div class="row">
+        <label class="field inline">Protein
+          <input type="text" id="target-name" placeholder="Name">
+        </label>
+        <label class="field inline narrow">kDa
+          <input type="number" id="target-kda" min="1" max="1000" step="0.1">
+        </label>
+      </div>
+      <label class="check"><input type="checkbox" id="show-bars" checked> Densitometry bars under the lanes</label>
+      <label class="field">Bars relative to
+        <select id="bar-ref"></select>
+      </label>
+      <details class="more">
+        <summary>Figure appearance</summary>
+        <label class="field">Title <input type="text" id="title" placeholder="Optional"></label>
+        <label class="field">Lane label angle
+          <select id="label-angle"><option value="0">Horizontal</option><option value="45" selected>45°</option><option value="90">Vertical</option></select>
+        </label>
+        <label class="check"><input type="checkbox" id="grayscale" checked> Grayscale image</label>
+        <label class="field">Black point <output id="black-out">0</output><input type="range" id="black" min="0" max="120" value="0"></label>
+        <label class="field">White point <output id="white-out">255</output><input type="range" id="white" min="135" max="255" value="255"></label>
+        <label class="field">Gamma <output id="gamma-out">1.00</output><input type="range" id="gamma" min="0.4" max="2.5" step="0.05" value="1"></label>
+        <p class="hint">Contrast changes apply to the whole image and only to the figure. Measurements always use the original pixels.</p>
+      </details>
+      <div class="row">
+        <button class="btn primary" id="export-svg">Download SVG</button>
+        <button class="btn" id="export-png">Download PNG</button>
+        <button class="btn" id="export-csv">Download CSV</button>
+      </div>
+    </section>
+  </aside>
+
+  <main class="work">
+    <section class="view" id="view-analysis" aria-labelledby="tab-analysis">
+      <div class="stage-wrap">
+        <div class="stage" id="stage">
+          <canvas id="gel" tabindex="0" aria-label="Gel image with detected lanes. Use arrow keys to move the selected lane."></canvas>
+          <div class="empty" id="empty">
+            <p class="empty-title">Drop a gel image here</p>
+            <p>or paste one, or start with the example gel.</p>
+          </div>
+        </div>
+        <figure class="trace" id="trace" aria-label="Densitometry trace of the selected lane"></figure>
+      </div>
+      <div class="table-head">
+        <h3 id="table-title">Bands</h3>
+        <label class="check"><input type="checkbox" id="all-lanes"> All lanes</label>
+      </div>
+      <div class="table-wrap">
+        <table id="bands">
+          <thead><tr><th>Lane</th><th>Band</th><th class="num">Size (kDa)</th><th class="num">R<sub>f</sub></th><th class="num">Volume</th><th class="num">% of lane</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="view" id="view-figure" aria-labelledby="tab-figure" hidden>
+      <div class="figure-frame" id="figure-preview"></div>
+    </section>
+  </main>
+</div>
+
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script src="src/analysis.js"></script>
+<script src="src/synth.js"></script>
+<script src="src/figure.js"></script>
+<script src="src/app.js"></script>
+</body>
+</html>

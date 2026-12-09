@@ -1,0 +1,12 @@
+{
+  "name": "gelfig",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Gel image to sized, quantified, labelled figure. Runs in the browser.",
+  "license": "MIT",
+  "scripts": {
+    "test": "node tests/analysis.test.js && node tests/robustness.test.js",
+    "start": "npx serve ."
+  },
+  "engines": { "node": ">=18" }
+}
