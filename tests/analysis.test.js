@@ -102,6 +102,14 @@ test('ladder with a missing top band still aligns by best fit', () => {
   assert.ok(Math.abs(b.kDa - 45) / 45 < 0.08, 'est ' + b.kDa);
 });
 
+test('polarity: dark bands on a mid-grey scan (background darker than 50% grey) are still dark bands', () => {
+  // real scans are often mid-grey; a median-vs-50% rule calls these "light bands"
+  const gel = S.exampleGel();
+  const dim = new Uint8ClampedArray(gel.rgba.length);
+  for (let i = 0; i < dim.length; i += 4) { for (let c = 0; c < 3; c++) dim[i + c] = gel.rgba[i + c] * 0.45; dim[i + 3] = 255; }
+  assert.strictEqual(A.detectPolarity(A.toGray(dim, gel.width, gel.height)), 'dark-bands');
+});
+
 test('fluorescence-style image (light bands on dark) is handled', () => {
   const gel = S.exampleGel();
   const inv = new Uint8ClampedArray(gel.rgba.length);

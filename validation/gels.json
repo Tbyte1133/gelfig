@@ -1,0 +1,24 @@
+{
+  "example": {
+    "image": "gels/example_gel.png",
+    "description": "GelFig's synthetic example gel (Coomassie-style rendering). Every band's true size and load is known.",
+    "marker": "Bio-Rad Precision Plus",
+    "sizes": [250, 150, 100, 75, 50, 37, 25, 20, 15, 10],
+    "ladder": 1,
+    "lanes": "auto",
+    "labels": ["M", "1x", "1/2x", "1/4x", "1/8x", "37 C", "41 C"],
+    "target_kDa": 70,
+    "reference_lane": 2
+  },
+  "fibrinogen": {
+    "image": "gels/gel_fibrinogen.png",
+    "description": "Coomassie-stained SDS-PAGE: lanes 1-5 and 8-10 particle samples, lane 6 PageRuler Plus Prestained, lane 7 fibrinogen standard.",
+    "marker": "Thermo PageRuler Plus Prestained",
+    "sizes": [250, 130, 100, 70, 55, 35, 25, 15, 10],
+    "ladder": 6,
+    "lanes": [110, 195, 281, 367, 457, 544, 624, 712, 800, 884],
+    "width": 66,
+    "labels": ["P1", "P2", "P3", "P4", "P5", "M", "Fib std", "P8", "P9", "P10"],
+    "reference_lane": 7
+  }
+}

@@ -1,0 +1,180 @@
+{
+ "example": {
+  "gelfig_meta": "GelFig, polarity dark-bands, ladder 10 markers, log-linear R^2 = 0.99806",
+  "imagej_meta": "ImageJ 1.54u, ladder fit log10(kDa) = 2.69751 + -1.98394 * Rf, R^2 = 0.99808, markers used = 10",
+  "same_marker_fit_r2": 0.9980817192662033,
+  "bands_gelfig": 35,
+  "bands_imagej": 35,
+  "bands_matched": 35,
+  "position_diff_px": {
+   "mean": 0.3648571428571456,
+   "max": 1.6200000000000045
+  },
+  "size_diff_same_markers": {
+   "mean_abs_pct": 0.003231939347174536
+  },
+  "volume_pearson_r": 0.933050496568505,
+  "truth": {
+   "gelfig_point_to_point": {
+    "found": 25,
+    "of": 25,
+    "mean": 0.009152671509281675,
+    "max": 0.017142857142857116
+   },
+   "gelfig_loglinear": {
+    "found": 25,
+    "of": 25,
+    "mean": 0.0236504761904762,
+    "max": 0.047380952380952426
+   },
+   "imagej_loglinear": {
+    "found": 25,
+    "of": 25,
+    "mean": 0.025271450094161943,
+    "max": 0.045952380952380946
+   }
+  },
+  "dilution": [
+   {
+    "lane": 2,
+    "truth": 1,
+    "gelfig": 1,
+    "imagej": 1
+   },
+   {
+    "lane": 3,
+    "truth": 0.5,
+    "gelfig": 0.5493053347357092,
+    "imagej": 0.5785541066630653
+   },
+   {
+    "lane": 4,
+    "truth": 0.25,
+    "gelfig": 0.28971088227380576,
+    "imagej": 0.32273980164110205
+   },
+   {
+    "lane": 5,
+    "truth": 0.125,
+    "gelfig": 0.1533400190788347,
+    "imagej": 0.2545352381275585
+   },
+   {
+    "lane": 6,
+    "truth": 0.21874999999999997,
+    "gelfig": 0.24930900374238682,
+    "imagej": 0.3435309066652616
+   },
+   {
+    "lane": 7,
+    "truth": 0.9062499999999999,
+    "gelfig": 0.9507068952865494,
+    "imagej": 0.9523693283661745
+   }
+  ]
+ },
+ "fibrinogen": {
+  "gelfig_meta": "GelFig, polarity dark-bands, ladder 9 markers, log-linear R^2 = 0.98995; Found 11 bands in the ladder lane but the ladder has 9. Used the 9 strongest.",
+  "imagej_meta": "ImageJ 1.54u, ladder fit log10(kDa) = 3.02438 + -2.11735 * Rf, R^2 = 0.99288, markers used = 9",
+  "same_marker_fit_r2": 0.990082690379707,
+  "bands_gelfig": 42,
+  "bands_imagej": 36,
+  "bands_matched": 31,
+  "position_diff_px": {
+   "mean": 1.1283870967741914,
+   "max": 5.680000000000007
+  },
+  "size_diff_same_markers": {
+   "mean_abs_pct": 0.012311626478459337
+  },
+  "volume_pearson_r": 0.6168906469961427,
+  "main_band": [
+   {
+    "lane": 1,
+    "gelfig_rel": 0.26438846540055105,
+    "imagej_rel": 0.29492432806011176,
+    "gelfig_kDa": 57.28,
+    "gelfig_kDa_loglinear": 58.89,
+    "imagej_kDa_same": 59.118135627339875,
+    "imagej_kDa_own": 50.59
+   },
+   {
+    "lane": 2,
+    "gelfig_rel": 0.32860068569180934,
+    "imagej_rel": 0.36727659791910167,
+    "gelfig_kDa": 56.25,
+    "gelfig_kDa_loglinear": 57.07,
+    "imagej_kDa_same": 57.567655815993035,
+    "imagej_kDa_own": 49.47
+   },
+   {
+    "lane": 3,
+    "gelfig_rel": 0.03406144751696737,
+    "imagej_rel": 0.05358674705165714,
+    "gelfig_kDa": 56.48,
+    "gelfig_kDa_loglinear": 57.48,
+    "imagej_kDa_same": 57.951421221454915,
+    "imagej_kDa_own": 49.75
+   },
+   {
+    "lane": 4,
+    "gelfig_rel": 0.17651741933287823,
+    "imagej_rel": 0.21698413040511602,
+    "gelfig_kDa": 56.12,
+    "gelfig_kDa_loglinear": 56.85,
+    "imagej_kDa_same": 57.18643177851362,
+    "imagej_kDa_own": 49.2
+   },
+   {
+    "lane": 5,
+    "gelfig_rel": 0.2223354746231626,
+    "imagej_rel": 0.26282205098977335,
+    "gelfig_kDa": 56.18,
+    "gelfig_kDa_loglinear": 56.95,
+    "imagej_kDa_same": 57.567655815993035,
+    "imagej_kDa_own": 49.47
+   },
+   {
+    "lane": 7,
+    "gelfig_rel": 1,
+    "imagej_rel": 1,
+    "gelfig_kDa": 55.84,
+    "gelfig_kDa_loglinear": 56.36,
+    "imagej_kDa_same": 56.431540601248564,
+    "imagej_kDa_own": 48.65
+   },
+   {
+    "lane": 8,
+    "gelfig_rel": 0.2889663375623335,
+    "imagej_rel": 0.3007381942979903,
+    "gelfig_kDa": 58.35,
+    "gelfig_kDa_loglinear": 60.79,
+    "imagej_kDa_same": 61.11509061430369,
+    "imagej_kDa_own": 52.02
+   },
+   {
+    "lane": 9,
+    "gelfig_rel": 0.08044114226497658,
+    "imagej_rel": 0.11179098244372097,
+    "gelfig_kDa": 60.57,
+    "gelfig_kDa_loglinear": 64.84,
+    "imagej_kDa_same": 65.31364494397265,
+    "imagej_kDa_own": 55.01
+   },
+   {
+    "lane": 10,
+    "gelfig_rel": 0.20535202691330898,
+    "imagej_rel": 0.2060897628445803,
+    "gelfig_kDa": 62.33,
+    "gelfig_kDa_loglinear": 68.11,
+    "imagej_kDa_same": 68.4230995463602,
+    "imagej_kDa_own": 57.2
+   }
+  ],
+  "main_band_relative": {
+   "pearson_r": 0.9899664155585922,
+   "imagej_over_gelfig_mean": 1.2064792698732025,
+   "imagej_over_gelfig_sd": 0.19048674612687885
+  }
+ }
+}

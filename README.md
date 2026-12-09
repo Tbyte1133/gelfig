@@ -65,6 +65,8 @@ I built GelFig because every gel I ran needed the same three jobs (size the band
 | Problem | Fix |
 |---|---|
 | Lanes are found in the gaps | Set **Bands are** by hand. The automatic setting guessed the background wrong |
+| Only one or two lanes are found | Common when lanes hold just one or two thin bands. Type the lane count in **Count**, or place the lanes by hand: double-click to add, drag to move |
+| Noise in an empty lane is marked as bands | Lower **Band sensitivity**, and ignore marks the trace doesn't show as clear peaks |
 | Fewer markers matched than loaded | Raise **Band sensitivity**, or crop out the dye front. GelFig still aligns the markers it finds by best fit |
 | Two close bands counted as one | Crop tighter and raise sensitivity. Bands closer than about 1% of the gel height can't be separated |
 | Prestained marker sizes look off | Prestained markers run at *apparent* sizes that shift with gel chemistry. Use your lot's chart for your buffer system, and type the sizes in |
@@ -76,7 +78,22 @@ I built GelFig because every gel I ran needed the same three jobs (size the band
 - **Background.** Background is removed with a rolling-ball-style subtraction (a morphological opening) [5]. The profile is smoothed first, so the noise floor does not add a constant to every band.
 - **Bands.** Bands are peaks ranked by prominence, using the same definition as `scipy.signal.find_peaks` [9]. The threshold is the higher of a fraction of the lane's strongest band and a multiple of the lane's own noise.
 - **Volume.** Volume is the background-subtracted intensity summed across the band and the lane width.
-- **Validation.** On 60 synthetic gels with known answers (3 to 12 lanes, realistic noise, smile and smear), GelFig found every lane and matched every ladder. It detected 99.6% of sample bands with no spurious bands, at a mean sizing error of 0.9% (95th percentile 1.8%). Run `npm test` to repeat this. Synthetic gels check the code is correct. They do not prove accuracy on your gels, so compare against your imager's software on a few real gels before relying on it.
+- **Validation.** On 60 synthetic gels with known answers (3 to 12 lanes, realistic noise, smile and smear), GelFig found every lane and matched every ladder. It detected 99.6% of sample bands with no spurious bands, at a mean sizing error of 0.9% (95th percentile 1.8%). Run `npm test` to repeat this.
+
+## Validation against ImageJ
+
+[`validation/`](validation/) compares GelFig with ImageJ 1.54u on the same gels and lanes: the synthetic example gel and a real Coomassie gel. It includes the data, the ImageJ macro and a script to re-run everything.
+
+| | Result |
+|---|---|
+| Band positions, GelFig vs ImageJ | within about 1 px on average |
+| Band sizes, same marker bands and method | within 0.3% (synthetic) and 1.2% (real gel) |
+| Relative amounts, real gel | Pearson r = 0.990 between the tools |
+| Size error against the true sizes (synthetic) | GelFig 0.9%, ImageJ 2.5% (mean) |
+
+The real gel also turned up problems, which are listed in the validation report: a polarity bug (now fixed), automatic lane finding that misses sparse lanes, and noise counted as bands in near-empty lanes.
+
+![Real gel: GelFig bands (blue) and ImageJ bands (pink) on the same lanes](validation/results/fibrinogen_overlay.png)
 
 ## References
 
@@ -104,9 +121,12 @@ src/synth.js       synthetic gels: the example and the test ground truth
 src/figure.js      SVG figure builder
 src/app.js         interface
 tests/             analysis and robustness tests
+validation/        comparison with ImageJ: gels, macro, scripts and results
 ```
 
-I designed and built GelFig with Claude as a pair programmer. The synthetic ground-truth tests are how I keep the code honest.
+## Disclaimer
+
+GelFig is for research and teaching. It is not a medical device and must not be used for diagnosis or clinical decisions. It is provided as is, with no warranty (see the MIT licence). Check every size and amount against your own controls and your imaging software before you publish or act on it. Marker presets follow the manufacturers' published sizes, but lots and gel systems differ, so use your marker's own chart. GelFig is not affiliated with or endorsed by Bio-Rad, Thermo Fisher Scientific, the NIH or the ImageJ project.
 
 ## Also by me
 

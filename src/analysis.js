@@ -31,10 +31,16 @@
    * The background dominates any gel image, so the median tells us which side it is on.
    */
   function detectPolarity(gray) {
-    const step = Math.max(1, Math.floor(gray.length / 20000));
+    // The background is the bulk of the pixels; bands are the minority that stand out from it.
+    // If the far tail below the background is longer than the tail above it, bands are dark.
+    // (Comparing the median with 50% grey fails on mid-grey scans, which are common.)
+    const step = Math.max(1, Math.floor(gray.length / 40000));
     const sample = [];
     for (let i = 0; i < gray.length; i += step) sample.push(gray[i]);
-    return median(sample) > 0.5 ? 'dark-bands' : 'light-bands';
+    sample.sort((a, b) => a - b);
+    const q = f => sample[Math.min(sample.length - 1, Math.floor(f * sample.length))];
+    const med = q(0.5);
+    return med - q(0.005) >= q(0.995) - med ? 'dark-bands' : 'light-bands';
   }
 
   /** gray -> signal where higher means more protein */
